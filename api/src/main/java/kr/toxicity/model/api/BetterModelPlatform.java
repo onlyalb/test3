@@ -1,12 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api;
 
-import com.vdurmont.semver4j.Semver;
+import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.event.ModelEventApplication;
 import kr.toxicity.model.api.manager.*;
 import kr.toxicity.model.api.nms.NMS;
@@ -15,10 +16,10 @@ import kr.toxicity.model.api.pack.PackZipper;
 import kr.toxicity.model.api.platform.PlatformAdapter;
 import kr.toxicity.model.api.scheduler.ModelScheduler;
 import kr.toxicity.model.api.version.MinecraftVersion;
-import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.audience.Audience;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.semver4j.Semver;
 
 import java.io.File;
 import java.io.InputStream;
@@ -121,43 +122,81 @@ public interface BetterModelPlatform extends ModelEventApplication {
     @NotNull NMS nms();
 
     /**
+     * Gets the specified manager instance.
+     * All separately existing manager getters have been refactored into this single method.
+     * Use this method to access any manager.
+     *
+     * <p>Example:
+     * <pre>{@code
+     * ModelManager modelManager = platform.manager(ModelManager.class);
+     * }</pre>
+     *
+     * @param managerClass the class of the manager to retrieve
+     * @param <T> the type of the manager
+     * @return the manager instance
+     * @since 3.3.0
+     */
+    @NotNull <T extends Manager> T manager(@NotNull Class<T> managerClass);
+
+    /**
      * Returns the model manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the model manager
      * @since 1.15.2
      */
-    @NotNull ModelManager modelManager();
+    @Deprecated
+    default @NotNull ModelManager modelManager() {
+        return manager(ModelManager.class);
+    }
 
     /**
      * Returns the player manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the player manager
      * @since 1.15.2
      */
-    @NotNull PlayerManager playerManager();
+    @Deprecated
+    default @NotNull PlayerManager playerManager() {
+        return manager(PlayerManager.class);
+    }
 
     /**
      * Returns the script manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the script manager
      * @since 1.15.2
      */
-    @NotNull ScriptManager scriptManager();
+    @Deprecated
+    default @NotNull ScriptManager scriptManager() {
+        return manager(ScriptManager.class);
+    }
 
     /**
      * Returns the skin manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the skin manager
      * @since 1.15.2
      */
-    @NotNull SkinManager skinManager();
+    @Deprecated
+    default @NotNull SkinManager skinManager() {
+        return manager(SkinManager.class);
+    }
+
     /**
      * Returns the profile manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the profile manager
      * @since 1.15.2
      */
-    @NotNull ProfileManager profileManager();
+    @Deprecated
+    default @NotNull ProfileManager profileManager() {
+        return manager(ProfileManager.class);
+    }
 
     /**
      * Returns the platform's scheduler.
@@ -299,34 +338,24 @@ public interface BetterModelPlatform extends ModelEventApplication {
      *
      * @since 2.0.0
      */
-    @RequiredArgsConstructor
     enum JarType {
         /**
          * Indicates a Spigot-based server.
          * @since 2.0.0
          */
-        SPIGOT("spigot"),
+        @SerializedName("spigot")
+        SPIGOT,
         /**
          * Indicates a Paper-based server.
          * @since 2.0.0
          */
-        PAPER("paper"),
+        @SerializedName("paper")
+        PAPER,
         /**
          * Indicates a Fabric-based server.
          * @since 2.0.0
          */
-        FABRIC("fabric");
-
-        private final String raw;
-
-        /**
-         * Returns the raw string representation of the JAR type.
-         *
-         * @return the raw string (e.g., "spigot", "paper", "fabric")
-         * @since 2.0.0
-         */
-        public String raw() {
-            return raw;
-        }
+        @SerializedName("fabric")
+        FABRIC
     }
 }

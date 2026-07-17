@@ -1,12 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
-import kr.toxicity.model.api.animation.*;
+import kr.toxicity.model.api.animation.AnimationModifier;
+import kr.toxicity.model.api.animation.AnimationStateHandler;
 import kr.toxicity.model.api.bone.BoneMovement;
 import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.bone.BoneTags;
@@ -103,7 +105,7 @@ public abstract class Tracker implements AutoCloseable {
     });
     private final AnimationStateHandler<TimeScript> scriptProcessor = new AnimationStateHandler<>(
         TimeScript.EMPTY,
-        (b, a) -> {
+        (b, _) -> {
             if (b == null) return;
             if (b.isSync()) {
                 location().task(() -> b.accept(this));
@@ -155,15 +157,15 @@ public abstract class Tracker implements AutoCloseable {
             t.rotation(),
             s.tickBundler
         ));
-        tick((t, s) -> {
+        tick((t, _) -> {
             var perPlayer = perPlayerHandler;
             if (perPlayer != null) pipeline.nonHidePlayer().forEach(p -> perPlayer.accept(t, p.player()));
         });
-        pipeline.spawnPacketHandler(p -> start());
-        pipeline.eventDispatcher().handleStateCreate((bone, uuid) -> bundlerSet.perPlayerViewBundler
+        pipeline.spawnPacketHandler(_ -> start());
+        pipeline.eventDispatcher().handleStateCreate((_, uuid) -> bundlerSet.perPlayerViewBundler
             .computeIfAbsent(uuid, PerPlayerCache::new)
             .add());
-        pipeline.eventDispatcher().handleStateRemove((bone, uuid) -> {
+        pipeline.eventDispatcher().handleStateRemove((_, uuid) -> {
             var get = bundlerSet.perPlayerViewBundler.get(uuid);
             if (get != null) get.remove();
         });
@@ -550,7 +552,7 @@ public abstract class Tracker implements AutoCloseable {
      * @since 1.15.2
      */
     public boolean stopAnimation(@NotNull String animation) {
-        return stopAnimation(e -> true, animation);
+        return stopAnimation(_ -> true, animation);
     }
 
     /**
@@ -628,6 +630,10 @@ public abstract class Tracker implements AutoCloseable {
      * @since 2.1.0
      */
     public void listenHitBox(@NotNull BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
+        pipeline.hitboxes().forEach(hb -> {
+            var bone = hb.positionSource();
+            hb.listener(b -> function.apply(bone, b));
+        });
         pipeline.eventDispatcher().handleCreateHitBox(function);
     }
 
@@ -649,7 +655,7 @@ public abstract class Tracker implements AutoCloseable {
      * @since 2.1.0
      */
     public <T extends HitBoxEvent> void listenHitBox(@NotNull Class<T> eventClass, @NotNull Consumer<T> consumer) {
-        listenHitBox((bone, builder) -> builder.listen(eventClass, consumer));
+        listenHitBox((_, builder) -> builder.listen(eventClass, consumer));
     }
 
     /**
